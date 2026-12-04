@@ -20,7 +20,7 @@ interface AddressVerificationDialogProps {
 }
 
 export const AddressVerificationDialog = ({ open, onClose }: AddressVerificationDialogProps) => {
-  const icons = use$(uiState$.icons.get())
+  const icons = use$(uiState$.icons)
 
   // Use the hook directly instead of receiving via props
   const { destinationAddressesByApp, verifyDestinationAddresses, verifyFailedAddresses, isVerifying, allVerified, anyFailed } =
