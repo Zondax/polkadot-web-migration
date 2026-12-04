@@ -129,10 +129,11 @@
     "overrides": {
       "@ledgerhq/hw-transport": "6.35.2",
       "bn.js": ">=5.2.3",
-      "dompurify": ">=3.4.13",
-      "undici": "^7.29.0",
+      "cross-spawn": "^7.1.0",
+      "dompurify": ">=3.5.1",
+      "undici": "^7.30.1",
       "uuid": ">=11.1.1",
-      "ws": ">=8.21.0"
+      "ws": ">=8.23.0"
     }
   }
 }

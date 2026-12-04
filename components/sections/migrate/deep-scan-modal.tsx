@@ -10,7 +10,7 @@ import { getAppsToSkipMigration, getValidApps } from '@/lib/services/synchroniza
 import type { DeepScanAppDisplayInfo } from '@/lib/types/app-display'
 import type { RangeField, ScanType } from '@/lib/types/scan'
 import { RangeFieldEnum, SCAN_LIMITS, ScanTypeEnum } from '@/lib/types/scan'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/utils/styles'
 import { formatIndexDisplay, parseIndexConfig, validateIndexConfig } from '@/lib/utils/scan-indices'
 import { getSyncStatusLabel } from '@/lib/utils/sync-status'
 import type { SyncProgress } from '@/state/types/ledger'

@@ -59,12 +59,12 @@ vi.mock('@/config/apps', () => ({
   }),
 }))
 
-vi.mock('@/lib/utils', () => ({
+vi.mock('@/lib/utils/styles', () => ({
   cn: vi.fn((...classes) => classes.filter(Boolean).join(' ')),
 }))
 
 // Import mocked functions
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/utils/styles'
 
 const mockCn = cn as ReturnType<typeof vi.fn>
 
