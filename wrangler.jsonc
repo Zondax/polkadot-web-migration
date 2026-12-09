@@ -35,15 +35,14 @@
         "run_worker_first": ["/*", "!/_next/static/*"]
       },
       "observability": { "enabled": true },
-      // web-migration-pro.<account subdomain>.workers.dev: smoke-test the production build before and during the
-      // cutover. Turn off once Vercel is gone.
+      // web-migration-pro.<account subdomain>.workers.dev: the production deploy job health-checks this URL (same as
+      // web-hub and web-beryx-explorer-priv), so keep it on.
       "workers_dev": true,
       "preview_urls": false,
       "vars": { "DEPLOYMENT_ENV": "production" },
       // A zone route (not a custom domain), as for beryx.io and hub.zondax.ch: polkadot.zondax.ch is a proxied record
-      // in the Cloudflare zondax.ch zone (forwarding to Vercel), so this route takes its traffic as soon as a deploy
-      // carries it. Rollback: delete the route in the dashboard (Workers Routes on zondax.ch); traffic falls back to
-      // Vercel at once.
+      // in the Cloudflare zondax.ch zone. Rollback a bad release with `wrangler rollback` (or Workers → web-migration-pro
+      // → Deployments); there is no Vercel fallback any more.
       "routes": [{ "pattern": "polkadot.zondax.ch/*", "zone_name": "zondax.ch" }]
     }
   }
