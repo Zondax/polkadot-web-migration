@@ -54,7 +54,7 @@
     "@polkadot/api-derive": "^16.5.6",
     "@polkadot/keyring": "^13.5.9",
     "@polkadot/types": "^16.5.6",
-    "@polkadot/types-augment": "^16.5.6",
+    "@polkadot/types-augment": "^17.0.2",
     "@polkadot/types-codec": "^16.5.6",
     "@polkadot/util": "^13.5.9",
     "@polkadot/util-crypto": "^13.5.9",
