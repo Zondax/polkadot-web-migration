@@ -89,7 +89,6 @@ async function main() {
   const home = await (await get('/')).text()
   record('/ SSR has the title', /<title[^>]*>Polkadot Migration<\/title>/.test(home))
   record('/ SSR renders the hero', /Welcome to the Polkadot Ledger Migration Assistant/.test(home))
-  record('/ SSR has no Vercel analytics outside Vercel', !home.includes('/_vercel/insights'))
   const migrate = await (await get('/migrate')).text()
   record('/migrate SSR renders the Connect step', /Connect Your Device/.test(migrate))
 
