@@ -16,14 +16,17 @@ const isDev = process.env.NODE_ENV !== 'production'
  * - `connect-src` allows `wss:` for the many (rotating) Polkadot RPC endpoints
  *   in config/appsConfig.json plus the Zondax hub backend over https. Subscan
  *   is only ever contacted server-side via /api routes, so it is not listed.
+ * - Cloudflare Web Analytics: the proxied zondax.ch zone injects
+ *   static.cloudflareinsights.com/beacon.min.js, which reports to
+ *   cloudflareinsights.com (same allowance as beryx.io).
  */
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''} https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://avatars.githubusercontent.com https://*.public.blob.vercel-storage.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://api.zondax.ch wss:",
+  "connect-src 'self' https://api.zondax.ch https://cloudflareinsights.com wss:",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
