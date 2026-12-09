@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-@plugin 'tailwindcss-animate';
+@plugin "tailwindcss-animate";
 
-@source '../*.{js,ts,jsx,tsx,mdx}';
+@source "../*.{js,ts,jsx,tsx,mdx}";
 
 @custom-variant dark (&:is(.dark *));
 

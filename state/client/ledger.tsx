@@ -317,19 +317,24 @@ export const ledgerClient = {
     try {
       return await withErrorHandling(
         async () => {
-          const { api } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
-          if (!api) {
-            throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+          const { api, provider } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
+          try {
+            if (!api) {
+              throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+            }
+
+            const unstakeTx = await prepareUnstakeTransaction(api, amount)
+            if (!unstakeTx) {
+              throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
+            }
+
+            const estimatedFee = await getTxFee(unstakeTx, address)
+
+            return estimatedFee
+          } finally {
+            // Read-only connection: close it so sockets and metadata do not pile up
+            void disconnectSafely(api, provider)
           }
-
-          const unstakeTx = await prepareUnstakeTransaction(api, amount)
-          if (!unstakeTx) {
-            throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
-          }
-
-          const estimatedFee = await getTxFee(unstakeTx, address)
-
-          return estimatedFee
         },
         { errorCode: InternalErrorType.GET_UNSTAKE_FEE_ERROR, operation: 'getUnstakeFee', context: { appId, address, amount } }
       )
@@ -396,17 +401,22 @@ export const ledgerClient = {
     try {
       return await withErrorHandling(
         async () => {
-          const { api } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
-          if (!api) {
-            throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
-          }
+          const { api, provider } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
+          try {
+            if (!api) {
+              throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+            }
 
-          const withdrawTx = await prepareWithdrawTransaction(api)
-          if (!withdrawTx) {
-            throw new InternalError(InternalErrorType.GET_WITHDRAW_FEE_ERROR)
-          }
+            const withdrawTx = await prepareWithdrawTransaction(api)
+            if (!withdrawTx) {
+              throw new InternalError(InternalErrorType.GET_WITHDRAW_FEE_ERROR)
+            }
 
-          return await getTxFee(withdrawTx, address)
+            return await getTxFee(withdrawTx, address)
+          } finally {
+            // Read-only connection: close it so sockets and metadata do not pile up
+            void disconnectSafely(api, provider)
+          }
         },
         { errorCode: InternalErrorType.GET_WITHDRAW_FEE_ERROR, operation: 'getWithdrawFee', context: { appId, address } }
       )
@@ -475,19 +485,24 @@ export const ledgerClient = {
     try {
       return await withErrorHandling(
         async () => {
-          const { api } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
-          if (!api) {
-            throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+          const { api, provider } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
+          try {
+            if (!api) {
+              throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+            }
+
+            const removeIdentityTx = await prepareRemoveIdentityTransaction(api)
+            if (!removeIdentityTx) {
+              throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
+            }
+
+            const estimatedFee = await getTxFee(removeIdentityTx, address)
+
+            return estimatedFee
+          } finally {
+            // Read-only connection: close it so sockets and metadata do not pile up
+            void disconnectSafely(api, provider)
           }
-
-          const removeIdentityTx = await prepareRemoveIdentityTransaction(api)
-          if (!removeIdentityTx) {
-            throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
-          }
-
-          const estimatedFee = await getTxFee(removeIdentityTx, address)
-
-          return estimatedFee
         },
         { errorCode: InternalErrorType.GET_REMOVE_IDENTITY_FEE_ERROR, operation: 'getRemoveIdentityFee', context: { appId, address } }
       )
@@ -503,31 +518,36 @@ export const ledgerClient = {
       return await withErrorHandling(
         async () => {
           const { balances, senderAddress, appConfig, multisigInfo } = validation
-          const { api } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
-          if (!api) {
-            throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
-          }
+          const { api, provider } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
+          try {
+            if (!api) {
+              throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+            }
 
-          // Get the transferable balance
-          const transferableBalance = getAccountTransferableBalance(account)
+            // Get the transferable balance
+            const transferableBalance = getAccountTransferableBalance(account)
 
-          // Prepare transaction with the specific asset type
-          const preparedTx = await prepareTransaction(api, senderAddress, balances, transferableBalance, appConfig, multisigInfo)
-          if (!preparedTx) {
-            throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
-          }
+            // Prepare transaction with the specific asset type
+            const preparedTx = await prepareTransaction(api, senderAddress, balances, transferableBalance, appConfig, multisigInfo)
+            if (!preparedTx) {
+              throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
+            }
 
-          const { transfer } = preparedTx
+            const { transfer } = preparedTx
 
-          // Get the estimated fee
-          const estimatedFee = await getTxFee(transfer, senderAddress)
+            // Get the estimated fee
+            const estimatedFee = await getTxFee(transfer, senderAddress)
 
-          // Get the call hash
-          const callHash = transfer.method.hash.toHex()
+            // Get the call hash
+            const callHash = transfer.method.hash.toHex()
 
-          return {
-            fee: estimatedFee,
-            callHash,
+            return {
+              fee: estimatedFee,
+              callHash,
+            }
+          } finally {
+            // Read-only connection: close it so sockets and metadata do not pile up
+            void disconnectSafely(api, provider)
           }
         },
         { errorCode: InternalErrorType.MIGRATION_TX_INFO_ERROR, operation: 'getMigrationTxInfo', context: { appId, account } }
@@ -786,11 +806,16 @@ export const ledgerClient = {
 
       return await withErrorHandling(
         async () => {
-          const { api } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
-          if (!api) {
-            throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+          const { api, provider } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
+          try {
+            if (!api) {
+              throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+            }
+            return validateCallDataMatchesHash(api, callData, expectedCallHash)
+          } finally {
+            // Read-only connection: close it so sockets and metadata do not pile up
+            void disconnectSafely(api, provider)
           }
-          return validateCallDataMatchesHash(api, callData, expectedCallHash)
         },
         {
           errorCode: InternalErrorType.VALIDATE_CALL_DATA_MATCHES_HASH_ERROR,
@@ -974,19 +999,24 @@ export const ledgerClient = {
     try {
       return await withErrorHandling(
         async () => {
-          const { api } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
-          if (!api) {
-            throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+          const { api, provider } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
+          try {
+            if (!api) {
+              throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+            }
+
+            const removeProxyTx = await prepareRemoveProxiesTransaction(api)
+            if (!removeProxyTx) {
+              throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
+            }
+
+            const estimatedFee = await getTxFee(removeProxyTx, address)
+
+            return estimatedFee
+          } finally {
+            // Read-only connection: close it so sockets and metadata do not pile up
+            void disconnectSafely(api, provider)
           }
-
-          const removeProxyTx = await prepareRemoveProxiesTransaction(api)
-          if (!removeProxyTx) {
-            throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
-          }
-
-          const estimatedFee = await getTxFee(removeProxyTx, address)
-
-          return estimatedFee
         },
         { errorCode: InternalErrorType.GET_REMOVE_PROXIES_FEE_ERROR, operation: 'getRemoveProxiesFee', context: { appId, address } }
       )
@@ -1058,19 +1088,24 @@ export const ledgerClient = {
     try {
       return await withErrorHandling(
         async () => {
-          const { api } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
-          if (!api) {
-            throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+          const { api, provider } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
+          try {
+            if (!api) {
+              throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+            }
+
+            const removeAccountIndexTx = await prepareRemoveAccountIndexTransaction(api, accountIndex)
+            if (!removeAccountIndexTx) {
+              throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
+            }
+
+            const estimatedFee = await getTxFee(removeAccountIndexTx, address)
+
+            return estimatedFee
+          } finally {
+            // Read-only connection: close it so sockets and metadata do not pile up
+            void disconnectSafely(api, provider)
           }
-
-          const removeAccountIndexTx = await prepareRemoveAccountIndexTransaction(api, accountIndex)
-          if (!removeAccountIndexTx) {
-            throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
-          }
-
-          const estimatedFee = await getTxFee(removeAccountIndexTx, address)
-
-          return estimatedFee
         },
         {
           errorCode: InternalErrorType.GET_REMOVE_ACCOUNT_INDEX_FEE_ERROR,
@@ -1200,63 +1235,68 @@ export const ledgerClient = {
     try {
       return await withErrorHandling(
         async () => {
-          const { api } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
-          if (!api) {
-            throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
-          }
+          const { api, provider } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
+          try {
+            if (!api) {
+              throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+            }
 
-          const { prepareBatchRemoveVotesTransaction, prepareBatchUndelegateTransaction, prepareBatchUnlockTransaction } = await import(
-            '@/lib/account'
-          )
+            const { prepareBatchRemoveVotesTransaction, prepareBatchUndelegateTransaction, prepareBatchUnlockTransaction } = await import(
+              '@/lib/account'
+            )
 
-          // Group actions by type
-          const removeVotes = actions.filter(a => a.type === 'removeVote')
-          const undelegates = actions.filter(a => a.type === 'undelegate')
-          const unlocks = actions.filter(a => a.type === 'unlock')
+            // Group actions by type
+            const removeVotes = actions.filter(a => a.type === 'removeVote')
+            const undelegates = actions.filter(a => a.type === 'undelegate')
+            const unlocks = actions.filter(a => a.type === 'unlock')
 
-          // Prepare batch transactions
-          const calls = []
+            // Prepare batch transactions
+            const calls = []
 
-          if (removeVotes.length > 0) {
-            const validVotes = removeVotes.filter(v => v.referendumIndex !== undefined)
-            if (validVotes.length > 0) {
-              const tx = await prepareBatchRemoveVotesTransaction(
+            if (removeVotes.length > 0) {
+              const validVotes = removeVotes.filter(v => v.referendumIndex !== undefined)
+              if (validVotes.length > 0) {
+                const tx = await prepareBatchRemoveVotesTransaction(
+                  api,
+                  validVotes.map(v => ({
+                    trackId: v.trackId,
+                    referendumIndex: v.referendumIndex as number,
+                  }))
+                )
+                calls.push(tx)
+              }
+            }
+
+            if (undelegates.length > 0) {
+              const tx = await prepareBatchUndelegateTransaction(
                 api,
-                validVotes.map(v => ({
-                  trackId: v.trackId,
-                  referendumIndex: v.referendumIndex as number,
-                }))
+                undelegates.map(u => u.trackId)
               )
               calls.push(tx)
             }
+
+            if (unlocks.length > 0) {
+              const tx = await prepareBatchUnlockTransaction(
+                api,
+                address,
+                unlocks.map(u => u.trackId)
+              )
+              calls.push(tx)
+            }
+
+            if (calls.length === 0) {
+              return new BN(0)
+            }
+
+            // Create the final transaction
+            const finalTx = calls.length === 1 ? calls[0] : api.tx.utility.batchAll(calls)
+
+            const estimatedFee = await getTxFee(finalTx, address)
+            return estimatedFee
+          } finally {
+            // Read-only connection: close it so sockets and metadata do not pile up
+            void disconnectSafely(api, provider)
           }
-
-          if (undelegates.length > 0) {
-            const tx = await prepareBatchUndelegateTransaction(
-              api,
-              undelegates.map(u => u.trackId)
-            )
-            calls.push(tx)
-          }
-
-          if (unlocks.length > 0) {
-            const tx = await prepareBatchUnlockTransaction(
-              api,
-              address,
-              unlocks.map(u => u.trackId)
-            )
-            calls.push(tx)
-          }
-
-          if (calls.length === 0) {
-            return new BN(0)
-          }
-
-          // Create the final transaction
-          const finalTx = calls.length === 1 ? calls[0] : api.tx.utility.batchAll(calls)
-
-          const estimatedFee = await getTxFee(finalTx, address)
-          return estimatedFee
         },
         { errorCode: InternalErrorType.GET_CONVICTION_VOTING_INFO_ERROR, operation: 'getGovernanceUnlockFee', context: { appId, address } }
       )
@@ -1353,34 +1393,39 @@ export const ledgerClient = {
     try {
       return await withErrorHandling(
         async () => {
-          const { api } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
-          if (!api) {
-            throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+          const { api, provider } = await getApiAndProvider(appConfig.rpcEndpoints ?? [])
+          try {
+            if (!api) {
+              throw new InternalError(InternalErrorType.BLOCKCHAIN_CONNECTION_ERROR)
+            }
+
+            // Prepare all refund transactions
+            const refundTxs = await Promise.all(
+              deposits.map(async deposit => {
+                if (deposit.type === 'submission') {
+                  return await prepareRefundSubmissionDepositTransaction(api, deposit.referendumIndex)
+                }
+                return await prepareRefundDecisionDepositTransaction(api, deposit.referendumIndex)
+              })
+            )
+
+            // Filter out any undefined transactions
+            const validRefundTxs = refundTxs.filter(tx => tx !== undefined)
+
+            if (validRefundTxs.length === 0) {
+              throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
+            }
+
+            // Batch all refund transactions if multiple
+            const batchTx = validRefundTxs.length === 1 ? validRefundTxs[0] : api.tx.utility.batchAll(validRefundTxs)
+
+            const estimatedFee = await getTxFee(batchTx, address)
+
+            return estimatedFee
+          } finally {
+            // Read-only connection: close it so sockets and metadata do not pile up
+            void disconnectSafely(api, provider)
           }
-
-          // Prepare all refund transactions
-          const refundTxs = await Promise.all(
-            deposits.map(async deposit => {
-              if (deposit.type === 'submission') {
-                return await prepareRefundSubmissionDepositTransaction(api, deposit.referendumIndex)
-              }
-              return await prepareRefundDecisionDepositTransaction(api, deposit.referendumIndex)
-            })
-          )
-
-          // Filter out any undefined transactions
-          const validRefundTxs = refundTxs.filter(tx => tx !== undefined)
-
-          if (validRefundTxs.length === 0) {
-            throw new InternalError(InternalErrorType.PREPARE_TX_ERROR)
-          }
-
-          // Batch all refund transactions if multiple
-          const batchTx = validRefundTxs.length === 1 ? validRefundTxs[0] : api.tx.utility.batchAll(validRefundTxs)
-
-          const estimatedFee = await getTxFee(batchTx, address)
-
-          return estimatedFee
         },
         {
           errorCode: InternalErrorType.GET_GOVERNANCE_REFUND_FEE_ERROR,
