@@ -4,15 +4,15 @@ import { NextResponse } from 'next/server'
 export const dynamic = 'force-dynamic'
 
 /**
- * Liveness probe for CI and deploy checks (Vercel and Cloudflare Workers).
- * DEPLOYMENT_ENV comes from wrangler.jsonc vars on Workers; Vercel sets VERCEL_ENV.
+ * Liveness probe for CI and deploy checks.
+ * DEPLOYMENT_ENV comes from wrangler.jsonc vars on the Worker.
  */
 export function GET() {
   return NextResponse.json(
     {
       app: 'web-migration',
       status: 'ok',
-      env: process.env.DEPLOYMENT_ENV || process.env.VERCEL_ENV || 'development',
+      env: process.env.DEPLOYMENT_ENV || 'development',
     },
     { headers: { 'Cache-Control': 'no-store' } }
   )

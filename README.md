@@ -32,7 +32,6 @@ Built by Zondax to simplify the complex process of adopting the consolidated Uni
   - TypeScript
   - Tailwind CSS
   - Shadcn UI Components
-  - Vercel Analytics
 
 - **Polkadot Integration**
 

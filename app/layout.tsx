@@ -1,7 +1,6 @@
 import './globals.css'
 
 import { MotionProvider } from '@/components/MotionProvider'
-import { VercelAnalytics } from '@/components/VercelAnalytics'
 
 export const metadata = {
   title: 'Polkadot Migration',
@@ -20,7 +19,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <MotionProvider>{children}</MotionProvider>
       </body>
-      <VercelAnalytics />
     </html>
   )
 }

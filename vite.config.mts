@@ -5,9 +5,8 @@ import vinext from 'vinext'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 /**
- * Cloudflare Workers build (vinext, App Router). The Next/Vercel build keeps
- * using next.config.ts; both run from the same sources until the cutover.
- * `.mts` keeps package.json CommonJS. See deploy/cloudflare.md.
+ * Cloudflare Workers build (vinext, App Router); `next build` still runs in CI
+ * as a type and compatibility check. `.mts` keeps package.json CommonJS. See deploy/cloudflare.md.
  */
 
 /** Public env that must be inlined into the client bundle for a CI build. */

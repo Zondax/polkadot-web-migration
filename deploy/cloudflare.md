@@ -1,13 +1,13 @@
 # Running the migration app on Cloudflare Workers
 
 The app builds as a Cloudflare Worker with [vinext](https://github.com/cloudflare/vinext) (Vite +
-`@cloudflare/vite-plugin`, App Router), the same setup as `web-beryx-explorer-priv` and `web-hub`. Vercel keeps
-building and serving with `next build` until the cutover. A Vercel build does not use anything described here.
+`@cloudflare/vite-plugin`, App Router), the same setup as `web-beryx-explorer-priv` and `web-hub`. `polkadot.zondax.ch`
+has been served by the production Worker since 2026-12-09; the Vercel project is deleted.
 
 | Branch | Worker              | Address                                                                                |
 | ------ | ------------------- | -------------------------------------------------------------------------------------- |
 | `dev`  | `web-migration-dev` | `https://web-migration-dev.zondax.workers.dev` (Zondax login)                          |
-| `main` | `web-migration-pro` | `https://web-migration-pro.zondax.workers.dev`, then `polkadot.zondax.ch` at cutover   |
+| `main` | `web-migration-pro` | `https://polkadot.zondax.ch` (and `https://web-migration-pro.zondax.workers.dev`)       |
 
 `wrangler.jsonc`: the top level is the dev Worker; `env.pro` is production, selected at build time with
 `CLOUDFLARE_ENV=pro` (the vite plugin bakes the environment into `dist/*/wrangler.json`, so deploys take no `--env`).
@@ -25,8 +25,7 @@ pnpm cf:types           # regenerate worker-configuration.d.ts after changing wr
 
 `build:cloudflare` reads `NEXT_PUBLIC_*` from `.env`/the environment at build time (`pnpm env:init` creates `.env`).
 Server secrets for a local run go in `.dev.vars` (not committed), e.g. `SUBSCAN_API_KEY=…`. `GET /api/health`
-returns `{"app":"web-migration","status":"ok","env":…}` (`preview` on the dev Worker, `production` on `env.pro`,
-`VERCEL_ENV` on Vercel).
+returns `{"app":"web-migration","status":"ok","env":…}` (`preview` on the dev Worker, `production` on `env.pro`).
 
 A leftover `vite preview` on port 3300 makes every route fail; stop it before starting another (`--strictPort` makes
 the clash visible).
@@ -106,7 +105,7 @@ afterwards. `web-migration-pro` stays public.
   by vinext. `assets.run_worker_first` sends everything except `/_next/static/*` through the Worker, so `public/` files
   carry them too, as on Next.
 - **HTML sanitizing:** `dompurify` runs in the browser only; `muifyHtml` renders nothing during SSR.
-- **Vercel Web Analytics** renders only on Vercel (`components/VercelAnalytics.tsx`); the Worker has no analytics.
+- **Analytics:** Cloudflare Web Analytics, injected by the zondax.ch zone; the CSP allows its beacon.
 - **Images:** `next/image` is served unoptimized (only local SVGs are used).
 - **`output: 'standalone'`** (for the Dockerfile) also makes vinext write `dist/standalone/`; the Worker ignores it.
 - **`.next/types`:** vinext writes its own `.next/types/routes.d.ts`, so `tsc` right after `build:cloudflare` reports
@@ -123,22 +122,13 @@ afterwards. `web-migration-pro` stays public.
 2. Push to `dev`: `web-migration-dev` is deployed. Add it to the shared Access application (above) and rerun the job.
 3. Check the dev Worker end to end with a real Ledger: connect, synchronize, migrate on a test account.
 
-## Cutover (`polkadot.zondax.ch`)
+## Production (`polkadot.zondax.ch`)
 
-`polkadot.zondax.ch` is already a **proxied** record in the Cloudflare `zondax.ch` zone (public DNS returns Cloudflare
-addresses; responses carry `server: cloudflare` and Vercel's `x-vercel-id`, checked on 2026-11-20). A zone route
-therefore takes the traffic as soon as a `web-migration-pro` deploy carries it; no DNS step is needed. The route
-lives in a separate draft PR.
+`polkadot.zondax.ch` is a proxied record in the Cloudflare `zondax.ch` zone, and the zone route
+`polkadot.zondax.ch/*` (`env.pro.routes`) sends it to `web-migration-pro`. Every push to `main` deploys it (repository
+variable `CLOUDFLARE_PRODUCTION_ENABLED=true`), and CI checks that `/api/health` on the `workers.dev` address reports
+`env: production`. Keep `workers_dev` on for that check.
 
-1. Before the route is on `dev`, deploy `web-migration-pro` with a manual run (Actions → Cloudflare Worker → Run
-   workflow, branch `dev`) and smoke-test `https://web-migration-pro.zondax.workers.dev` (production values, no
-   traffic).
-2. Merge the route PR into `dev`, set the repository variable `CLOUDFLARE_PRODUCTION_ENABLED` to `true`, and merge
-   the `dev` → `main` release. The `main` push deploys `web-migration-pro` with the route, which is the cutover. CI
-   checks that `/api/health` reports `env: production`.
-3. Check that the Worker answers: `curl -sI https://polkadot.zondax.ch/api/health` must have no `x-vercel-id` header.
-   Then the pages, a Subscan lookup and a Ledger flow.
-
-**Rollback:** Cloudflare dashboard → zondax.ch → Workers Routes → delete `polkadot.zondax.ch/*`. Traffic returns to
-Vercel immediately. Then set `CLOUDFLARE_PRODUCTION_ENABLED` to `false` (or revert the route) so the next `main` push
-does not put it back. Keep the Vercel project until the switch has held.
+**Rollback:** `pnpm exec wrangler rollback --name web-migration-pro`, or Cloudflare dashboard → Workers → `web-migration-pro` →
+Deployments → roll back to the previous version. Then revert the bad change on `main`, so the next push does not redeploy
+it. There is no Vercel fallback.
